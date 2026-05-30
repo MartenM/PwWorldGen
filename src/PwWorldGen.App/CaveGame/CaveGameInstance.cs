@@ -17,6 +17,9 @@ using PwWorldGen.App.Services.Generator;
 
 namespace PwWorldGen.App.CaveGame;
 
+/// <summary>
+/// Instance of CaveGame. Runs all management functionality for the game.
+/// </summary>
 public class CaveGameInstance
 {
     private ILogger<CaveGameInstance> _logger { get; }

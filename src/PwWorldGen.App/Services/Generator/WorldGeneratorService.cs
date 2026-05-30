@@ -5,6 +5,9 @@ using PwWorldGen.App.Services.Generator.Step.Structures;
 
 namespace PwWorldGen.App.Services.Generator;
 
+/// <summary>
+/// The world generator service.
+/// </summary>
 public class WorldGeneratorService
 {
     private ILogger<WorldGeneratorService> _logger;
@@ -35,6 +38,14 @@ public class WorldGeneratorService
         _steps.Add(new TreasureStep());
     }
 
+    /// <summary>
+    /// Generate a new world. Returns <see cref="WorldData"/> that can be placed in the world.
+    /// </summary>
+    /// <param name="seed"></param>
+    /// <param name="width"></param>
+    /// <param name="height"></param>
+    /// <param name="options"></param>
+    /// <returns></returns>
     public WorldData Generate(int seed, int width, int height, WorldGeneratorOptions options)
     {
         var context = new WorldContext(width, height, seed, options);

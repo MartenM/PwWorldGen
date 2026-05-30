@@ -14,6 +14,9 @@ using PwWorldGen.App.Services.Generator;
 
 namespace PwWorldGen.App.Services;
 
+/// <summary>
+/// Main bot setup and wiring.
+/// </summary>
 public class PwBot
 {
     private ILogger<PwBot> _logger;
@@ -50,11 +53,6 @@ public class PwBot
     {
         await _client.Connect(_botOptions.WorldId);
         _client.SendChat("Connected!");
-    }
-
-    public async Task DoCaveGame()
-    {
-        await _caveGameInstance.StartRound();
     }
 
     public async Task Generate()

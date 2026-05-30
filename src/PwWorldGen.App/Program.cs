@@ -23,8 +23,11 @@ builder.Configuration.AddJsonFile("appsettings.local.json", optional: true);
 builder.Services.AddOptions<BotOptions>()
     .Bind(builder.Configuration);
 
-builder.Services.AddSingleton<WorldGeneratorService>();
+// Wiring service
+builder.Services.AddSingleton<PwBot>();
 
+// PixelPilot Services
+builder.Services.AddSingleton<IPixelPilotClient, PixelPilotClient>(provider => provider.GetRequiredService<PixelPilotClient>());
 builder.Services.AddSingleton<PixelPilotClient>((provider) =>
 {
     var options = provider.GetRequiredService<IOptions<BotOptions>>();
@@ -37,12 +40,8 @@ builder.Services.AddSingleton<PixelPilotClient>((provider) =>
     return client;
 });
 
-builder.Services.AddSingleton<IPixelPilotClient, PixelPilotClient>(provider => provider.GetRequiredService<PixelPilotClient>());
-
-builder.Services.AddSingleton<PwBot>();
 builder.Services.AddSingleton<PlayerManager>();
 builder.Services.AddSingleton<PixelWorld>();
-
 builder.Services.AddSingleton<CommandManager, CustomCommandManager>(sp =>
 {
     var manager = new CustomCommandManager(sp.GetRequiredService<PixelPilotClient>(), sp.GetRequiredService<PlayerManager>());
@@ -63,10 +62,14 @@ builder.Services.AddSingleton<ChatCommand, StopCommand>();
 builder.Services.AddSingleton<ChatCommand, WorldUpdateCommand>();
 builder.Services.AddSingleton<ChatCommand, DiscoverCommand>();
 
+// Game related services.
 builder.Services.AddSingleton<GameLoopWatcher>();
 builder.Services.AddSingleton<CaveGameInstance>();
 builder.Services.AddSingleton<CaveGameWorld>();
 
+builder.Services.AddSingleton<WorldGeneratorService>();
+
+// Host
 builder.Services.AddHostedService<ApplicationHost>();
 
 var app = builder.Build();

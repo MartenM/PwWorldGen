@@ -12,6 +12,10 @@ using PwWorldGen.App.Services;
 
 namespace PwWorldGen.App.CaveGame;
 
+/// <summary>
+/// The cave game world.
+/// Runs all functionalitiy related to the world the players interact with.
+/// </summary>
 public class CaveGameWorld
 {
     private PixelPilotClient _client;

@@ -8,6 +8,7 @@ using PixelPilot.Client.World.Blocks;
 using PixelPilot.Client.World.Blocks.Placed;
 using PixelPilot.Client.World.Blocks.V2;
 using PixelPilot.Client.World.Constants;
+using PixelPilot.Structures.Extensions;
 using PwWorldGen.App.Services;
 
 namespace PwWorldGen.App.CaveGame;
@@ -40,11 +41,14 @@ public class CaveGameWorld
     public WaterSimulation WaterSimulation { get; private set; }
     public LavaSimulation LavaSimulation { get; private set; }
     public ToxicSimulation ToxicSimulation { get; private set; }
+
+    private PixelWorld _realWorld;
     
 
-    public CaveGameWorld(PixelPilotClient client)
+    public CaveGameWorld(PixelPilotClient client, PixelWorld realWorld)
     {
         _client = client;
+        _realWorld = realWorld;
         VisibleBlocks = new bool[0, 0];
         VirtualWorldData = new WorldData(0, 0);
         WaterSimulation = new WaterSimulation(this);
@@ -124,6 +128,8 @@ public class CaveGameWorld
                 if (VisibleBlocks[x, y] == false)
                 {
                     blocks.Add(new PlacedBlock(x, y, WorldLayer.Foreground, new FlexBlock(PixelBlock.GenericBlackTransparent)));
+                    blocks.Add(new PlacedBlock(x, y, WorldLayer.Background, new FlexBlock(PixelBlock.Empty)));
+                    blocks.Add(new PlacedBlock(x, y, WorldLayer.Overlay, new FlexBlock(PixelBlock.Empty)));
                     continue;
                 }
                 
@@ -131,10 +137,10 @@ public class CaveGameWorld
                 foreach (var layer in noClearLayer)
                 {
                     var block = VirtualWorldData.Blocks[layer, x, y];
-                    if (block.Block == PixelBlock.Empty)
-                    {
-                        continue;
-                    }
+                    // if (block.Block == PixelBlock.Empty)
+                    // {
+                    //     continue;
+                    // }
                     
                     blocks.Add(new PlacedBlock(x, y, layer, block));
                 }
@@ -143,8 +149,19 @@ public class CaveGameWorld
                 blocks.Add(new PlacedBlock(x, y, WorldLayer.Foreground, foregroundBlock));
             }
         }
+
+        var notPlacedYet = blocks.Where(pb =>
+        {
+            // Check if block exists already.
+            if (_realWorld.BlockAt(pb.Layer, pb.X, pb.Y).Equals(pb.Block))
+            {
+                return false;
+            }
+
+            return true;
+        }).ToList();
         
-        _client.SendRange(blocks.ToChunkedPackets());
+        _client.SendRange(notPlacedYet.ToChunkedPackets());
     }
 
     public void SendVisibilityBlockUpdate()

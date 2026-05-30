@@ -1,5 +1,6 @@
 using System.Drawing;
 using Google.Protobuf;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PixelPilot.Client;
 using PixelPilot.Client.Events;
@@ -12,6 +13,7 @@ using PixelPilot.Client.World.Blocks.Placed;
 using PixelPilot.Client.World.Blocks.V2;
 using PixelPilot.Client.World.Constants;
 using PixelWalker.Networking.Protobuf.WorldPackets;
+using PwWorldGen.App.Domain;
 using PwWorldGen.App.Services;
 using PwWorldGen.App.Services.Generator;
 
@@ -27,10 +29,13 @@ public class CaveGameInstance
     private WorldGeneratorService _worldGenerator;
     private CaveGameWorld _caveGameWorld;
     private PixelWorld _realWorld;
-    private PlayerManager _playerManager;
+    private IDbContextFactory<CaveGameContext> _contextFactory;
+    private CaveGamePlayerManager _playerManager;
     public bool Enabled { get; private set; } = false;
     public GameState State { get; private set; } = GameState.None;
-    public IPixelPlayer? Winner { get; private set; } = null;
+
+    public bool IsPracticeRound { get; private set; } = false;
+    public CavePlayer? Winner { get; private set; } = null;
 
     private int _totalTicks = 0;
     private Timer WorldTicktimer;
@@ -38,7 +43,7 @@ public class CaveGameInstance
     private Task? _gameLoopTask;
     private CancellationTokenSource _gameLoopCancellationTokenSource = new CancellationTokenSource();
 
-    public CaveGameInstance(PixelPilotClient client, ILogger<CaveGameInstance> logger, WorldGeneratorService worldGenerator, CaveGameWorld caveGameWorld, PixelWorld realWorld, PlayerManager playerManager)
+    public CaveGameInstance(PixelPilotClient client, ILogger<CaveGameInstance> logger, WorldGeneratorService worldGenerator, CaveGameWorld caveGameWorld, PixelWorld realWorld, CaveGamePlayerManager playerManager, IDbContextFactory<CaveGameContext> contextFactory)
     {
         _client = client;
         _logger = logger;
@@ -46,6 +51,7 @@ public class CaveGameInstance
         _caveGameWorld = caveGameWorld;
         _realWorld = realWorld;
         _playerManager = playerManager;
+        _contextFactory = contextFactory;
 
         _realWorld.OnBlocksPlaced += HandleBlockPlaced;
 
@@ -201,7 +207,7 @@ public class CaveGameInstance
         _client.SendChat($"/givecrown #{player.Id} {x} {y}", prefix: false);
         _client.SendChat($"{player.Username} has found the treasure!");
         
-        Winner = player;
+        Winner = player as CavePlayer;
     }
 
     public void ScatterBlocks(WorldLayer layer, int x, int y, int radius, int amount, IPixelBlock block, bool replace = false)
@@ -274,12 +280,14 @@ public class CaveGameInstance
         
         _client.SendChat("/toast @a Preparing new world... 2000 gears", prefix: false);
         
-        _client.SendChat("/clearworld", prefix: false);
-        _client.SendChat($"/tp @a 0 {_realWorld.Height - 1}", prefix: false);
-        
+        // _client.SendChat("/clearworld", prefix: false);
+        await BoxPlayers(_playerManager.Players);
+
         await Task.Delay(500, cancellationToken);
         
         var seed = Random.Shared.Next(10000);
+
+        IsPracticeRound = _playerManager.Players.Count() < 4;
 
         var treasureCount = Math.Max(1, 6 - _playerManager.Players.Count(p => !p.Godmode) / 2);
         var generatorOptions = new WorldGeneratorOptions
@@ -304,7 +312,7 @@ public class CaveGameInstance
         
         _client.SendChat("/giveeffect @a speed 0", prefix: false);
         _client.SendChat("/resetplayer @a", prefix: false);
-        _client.SendChat($"Good luck! {treasureCount} treasure(s) have been hidden!");
+        _client.SendChat($"Good luck! {treasureCount} treasure(s) have been hidden! {(IsPracticeRound ? "(Practice Round)" : "(Normal Round)")}");
         
         
         await Task.Delay(500, cancellationToken);
@@ -321,11 +329,85 @@ public class CaveGameInstance
         if (Winner != null)
         {
             _client.SendChat($"/toast @a {Winner.Username} has found the treasure! 10000 crown", prefix: false);
+            
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            context.Attach(Winner.Profile);
 
+            if (IsPracticeRound)
+            {
+                Winner.Profile.PracticeWins++;
+            }
+            else
+            {
+                Winner.Profile.Wins++;
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
         }
         
         await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
         State = GameState.Finished;
     }
-    
+
+    private async Task BoxPlayers(IEnumerable<IPixelPlayer> players)
+    {
+        int radius = 5;
+        int x = 0;
+        int y = _realWorld.Height - radius - 1;
+
+        var blocks = new List<IPlacedBlock>();
+        for (int dx = 0; dx < radius; dx++)
+        {
+            for (int dy = 0; dy < radius; dy++)
+            {
+                // Borders
+                if (dx == 0 || dx == radius - 1 || dy == 0 || dy == radius - 1)
+                {
+                    blocks.Add(new PlacedBlock(x + dx, y + dy, WorldLayer.Foreground, new FlexBlock(PixelBlock.GenericStripedHazardBlack)));
+                }
+                else
+                {
+                    blocks.Add(new PlacedBlock(x + dx, y + dy, WorldLayer.Foreground, new FlexBlock(PixelBlock.GenericYellow)));
+                    blocks.Add(new PlacedBlock(x + dx, y + dy, WorldLayer.Background, new FlexBlock(PixelBlock.BasicBlackBg)));
+                    blocks.Add(new PlacedBlock(x + dx, y + dy, WorldLayer.Overlay, new FlexBlock(PixelBlock.Empty)));
+                }
+            }
+        }
+
+        _client.SendRange(blocks.ToChunkedPackets());
+        await _client.WaitForEmptyQueue();
+        await Task.Delay(100);
+
+        // Teleport everyone into the center of the box
+        int innerSize = radius - 2; // 5 for a 7x7 box
+        int totalSpots = innerSize * innerSize;
+        
+        
+
+        var tpPlayers = players.ToList();
+        
+        // Step size ensures maximal spacing when possible
+        int step = Math.Max(1, totalSpots / Math.Max(tpPlayers.Count, 1));
+        if (step >= 2)
+        {
+            step = 2;
+        }
+        
+        for (int i = 0; i < tpPlayers.Count; i++)
+        {
+            var player = tpPlayers[i];
+
+            int spot = (i * step) % totalSpots; // restart when full
+
+            int localX = spot % innerSize;
+            int localY = spot / innerSize;
+
+            int tpX = x + 1 + localX; // +1 skips border
+            int tpY = y + 1 + localY; // +1 skips border
+
+            _client.SendChat($"/tp #{player.Id} {tpX} {tpY}", prefix: false);
+        }
+        
+        await _client.WaitForEmptyQueue();
+    }
 }

@@ -2,19 +2,20 @@ using PixelPilot.ChatCommands;
 using PixelPilot.Client;
 using PixelPilot.Client.Players;
 using PixelPilot.Client.Players.Basic;
+using PwWorldGen.App.Services;
 
 namespace PwWorldGen.App.Commands.Sender;
 
-public class CustomCommandManager : CommandManager
+public class CustomCommandManager : PixelChatCommandManager<CavePlayer>
 {
     private PixelPilotClient _client;
     
-    public CustomCommandManager(PixelPilotClient client, PixelPlayerManager<Player> pixelPlayerManager) : base(client, pixelPlayerManager)
+    public CustomCommandManager(PixelPilotClient client, CaveGamePlayerManager pixelPlayerManager) : base(client, pixelPlayerManager)
     {
         _client = client;
     }
 
-    protected override ICommandSender CreateSender(Player player, string prefixUsed)
+    protected override ICommandSender CreateSender(CavePlayer player, string prefixUsed)
     {
         return new CustomSender(player, _client, prefixUsed);
     }

@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PixelPilot.ChatCommands;
+using PwWorldGen.App.Commands.Sender;
 
 namespace PwWorldGen.App.Services.Hosted;
 
@@ -8,9 +10,9 @@ public class ApplicationHost : IHostedService
 {
     private readonly PwBot _bot;
     private ILogger<ApplicationHost> _logger;
-    private CommandManager _commandManager;
+    private CustomCommandManager _commandManager;
 
-    public ApplicationHost(PwBot bot, CommandManager commandManager, ILogger<ApplicationHost> logger)
+    public ApplicationHost(PwBot bot, CustomCommandManager commandManager, ILogger<ApplicationHost> logger)
     {
         _bot = bot;
         _commandManager = commandManager;

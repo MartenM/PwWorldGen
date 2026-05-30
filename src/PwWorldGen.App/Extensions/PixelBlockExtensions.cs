@@ -32,6 +32,7 @@ public static class PixelBlockExtensions
             case PixelBlock.Empty:
             case PixelBlock.GravityDot:
             case PixelBlock.ClimbableRopeVertical:
+            case PixelBlock.CloudWhiteCenter:
                 return false;
         }
 

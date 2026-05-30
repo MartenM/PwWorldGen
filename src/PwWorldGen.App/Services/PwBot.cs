@@ -1,4 +1,5 @@
 using Google.Protobuf;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PixelPilot.Client;
@@ -9,6 +10,7 @@ using PixelPilot.Client.World.Blocks.Placed;
 using PixelPilot.Structures.Converters.Migrations.Migrations;
 using PwWorldGen.App.CaveGame;
 using PwWorldGen.App.Commands;
+using PwWorldGen.App.Domain;
 using PwWorldGen.App.Options;
 using PwWorldGen.App.Services.Generator;
 
@@ -24,10 +26,11 @@ public class PwBot
     private BotOptions _botOptions;
     private PixelWorld _world;
     private WorldGeneratorService _worldGenerator;
-    private PlayerManager _playerManager;
+    private CaveGamePlayerManager _playerManager;
     private CaveGameInstance _caveGameInstance;
+    private IDbContextFactory<CaveGameContext>  _dbContextFactory;
 
-    public PwBot(PixelPilotClient client, IOptions<BotOptions> botOptions, ILogger<PwBot> logger, WorldGeneratorService worldGenerator, PlayerManager playerManager, PixelWorld world, CaveGameInstance caveGameInstance)
+    public PwBot(PixelPilotClient client, IOptions<BotOptions> botOptions, ILogger<PwBot> logger, WorldGeneratorService worldGenerator, CaveGamePlayerManager playerManager, PixelWorld world, CaveGameInstance caveGameInstance, IDbContextFactory<CaveGameContext> dbContextFactory)
     {
         _client = client;
         _logger = logger;
@@ -35,6 +38,7 @@ public class PwBot
         _playerManager = playerManager;
         _world = world;
         _caveGameInstance = caveGameInstance;
+        _dbContextFactory = dbContextFactory;
         _botOptions = botOptions.Value;
         
         _client.OnPacketReceived += _world.HandlePacket;
@@ -51,6 +55,14 @@ public class PwBot
 
     public async Task Start()
     {
+        // Execute migrations
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        if ((await context.Database.GetPendingMigrationsAsync()).Any())
+        {
+            _logger.LogInformation("Executing migrations...");
+            await context.Database.MigrateAsync();
+        }
+        
         await _client.Connect(_botOptions.WorldId);
         _client.SendChat("Connected!");
     }

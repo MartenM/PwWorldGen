@@ -78,7 +78,8 @@ public class PwBot
         {
             GroundBaseY = 100,
             TreasureAmount = 10,
-            DungeonRoomsCountModifiers = 1
+            DungeonRoomsCountModifiers = 1,
+            HugeTreeSpawnModifier = 1
         };
         
         var mirror = _worldGenerator.Generate(seed, _world.Width, _world.Height, options);

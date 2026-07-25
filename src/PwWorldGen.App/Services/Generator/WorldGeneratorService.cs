@@ -54,7 +54,7 @@ public class WorldGeneratorService
         {
             var step = _steps[i];
             
-            _logger.LogInformation("Applying step: {StepName}", step.StepName);
+            _logger.LogInformation("Applying step: {StepName}", step.GetType().Name);
             step.Apply(context);
         }
         

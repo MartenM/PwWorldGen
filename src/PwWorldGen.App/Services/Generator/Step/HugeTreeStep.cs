@@ -11,8 +11,7 @@ public class HugeTreeStep : IWorldGeneratorStep
     {
         var spawnChance = context.Rnd.NextDouble();
         
-
-        var amount = context.Rnd.Next(4);
+        var amount = context.Rnd.Next(4 * (int) context.Options.HugeTreeSpawnModifier);
 
         for (int i = 0; i < amount; i++)
         {

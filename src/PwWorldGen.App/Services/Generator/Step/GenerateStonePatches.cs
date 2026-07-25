@@ -5,7 +5,7 @@ namespace PwWorldGen.App.Services.Generator.Step;
 
 public class GenerateStonePatchesStep : IWorldGeneratorStep
 {
-    public string StepName { get; }
+    public string StepName => "Stone Patches";
     public void Apply(WorldContext context)
     {
         var noise = context.CreateNoise();

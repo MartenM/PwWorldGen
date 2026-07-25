@@ -11,12 +11,12 @@ public class LiquidPoolStep : WorldGeneratorStepBase
     {
         var random = context.Rnd;
 
-        int cavernCount = context.Rnd.Next(2, 20);
+        int cavernCount = (int) (context.Rnd.Next(2, 20) * context.Options.LiquidPoolCountModifier);
 
         for (int i = 0; i < cavernCount; i++)
         {
             int centerX = random.Next(0, context.Width);
-            int centerY = random.Next(context.Options.GroundBaseY + 5, context.Height - (context.Options.GroundBaseY + 5));
+            int centerY = random.Next(context.Options.GroundBaseY + 5, context.Height);
 
             float radiusX = random.Next(10, 15);
             float radiusY = random.Next(4, 8);

@@ -15,13 +15,13 @@ public class GenerateBaseStep : IWorldGeneratorStep
         double minFreq = 0.005;
         double maxFreq = 0.030;
         
-        var freq = minFreq + (context.Rnd.NextDouble() * (maxFreq - minFreq));
+        var freq = (minFreq + (context.Rnd.NextDouble() * (maxFreq - minFreq))) * context.Options.GroundFreqModifier;
         noise.SetFrequency((float) freq);
         
         for (int x = 0; x < context.Width; x++)
         {
             var y = noise.GetNoise(40, x);
-            var blockY = (int) (y * 10 + context.Options.GroundBaseY);
+            var blockY = Math.Max((int) (y * 10 * context.Options.GroundMaxVariationModifier + context.Options.GroundBaseY), 0);
 
             // Store for later use.
             context.TerrainHeight[x] = blockY;

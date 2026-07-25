@@ -294,7 +294,11 @@ public class CaveGameInstance
         {
             GroundBaseY = 60,
             TreasureAmount = treasureCount,
-            DungeonRoomsCountModifiers = 1
+            GroundFreqModifier = 1.0,
+            GroundMaxVariationModifier = 2.0,
+            DungeonRoomsCountModifiers = 1,
+            HugeTreeSpawnModifier = 1,
+            LiquidPoolCountModifier = 1,
         };
         
         var mirror = _worldGenerator.Generate(seed, _realWorld.Width, _realWorld.Height, generatorOptions);
@@ -351,7 +355,7 @@ public class CaveGameInstance
 
     private async Task BoxPlayers(IEnumerable<IPixelPlayer> players)
     {
-        int radius = 5;
+        int radius = 7;
         int x = 0;
         int y = _realWorld.Height - radius - 1;
 

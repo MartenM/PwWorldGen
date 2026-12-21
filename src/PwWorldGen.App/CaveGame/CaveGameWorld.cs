@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Drawing;
+using Google.Protobuf;
+using Microsoft.Extensions.Logging;
 using PixelPilot.Client;
 using PixelPilot.Client.Events;
 using PixelPilot.Client.Extensions;
@@ -8,6 +10,8 @@ using PixelPilot.Client.World.Blocks;
 using PixelPilot.Client.World.Blocks.Placed;
 using PixelPilot.Client.World.Blocks.V2;
 using PixelPilot.Client.World.Constants;
+using PixelPilot.Client.World.Zones;
+using PixelWalker.Networking.Protobuf.WorldPackets;
 using PixelPilot.Structures.Extensions;
 using PwWorldGen.App.Services;
 
@@ -20,6 +24,7 @@ namespace PwWorldGen.App.CaveGame;
 public class CaveGameWorld
 {
     private PixelPilotClient _client;
+    private ILogger<CaveGameWorld> _logger;
     
     public WorldData VirtualWorldData {get; private set;}
     
@@ -45,9 +50,10 @@ public class CaveGameWorld
     private PixelWorld _realWorld;
     
 
-    public CaveGameWorld(PixelPilotClient client, PixelWorld realWorld)
+    public CaveGameWorld(PixelPilotClient client, PixelWorld realWorld, ILogger<CaveGameWorld> logger)
     {
         _client = client;
+        _logger = logger;
         _realWorld = realWorld;
         VisibleBlocks = new bool[0, 0];
         VirtualWorldData = new WorldData(0, 0);
@@ -65,6 +71,102 @@ public class CaveGameWorld
         WaterSimulation = new WaterSimulation(this);
         LavaSimulation = new LavaSimulation(this);
         ToxicSimulation = new ToxicSimulation(this);
+    }
+
+    /// <summary>
+    /// Applies the zones buffered by the generator steps: makes sure each exists in the real world and has the generated membership.
+    /// Missing zones are created; existing zones keep their settings and only get their area updated.
+    /// </summary>
+    public async Task SyncZones()
+    {
+        foreach (var worldZone in VirtualWorldData.Zones.Values)
+        {
+            var name = worldZone.Name;
+            var targetMembership = worldZone.Membership;
+            try
+            {
+                var placedZone = _realWorld.GetZones().FirstOrDefault(z => z.Zone.Name == name)
+                                 ?? await CreateZone(worldZone);
+
+                if (placedZone == null)
+                {
+                    _logger.LogWarning("Zone {ZoneName} could not be created", name);
+                    continue;
+                }
+
+                UpdateZoneSettings(placedZone, worldZone);
+
+                var currentMembership = placedZone.Zone.Membership;
+                if (currentMembership.GetLength(0) != targetMembership.GetLength(0) ||
+                    currentMembership.GetLength(1) != targetMembership.GetLength(1))
+                {
+                    currentMembership = new bool[targetMembership.GetLength(0), targetMembership.GetLength(1)];
+                }
+
+                var (add, remove) = ZoneMembershipRects.Diff(currentMembership, targetMembership);
+                var edits = remove.Select(r => CreateAreaEdit(placedZone.Id, r, false))
+                    .Concat(add.Select(r => CreateAreaEdit(placedZone.Id, r, true)));
+
+                _client.SendRange(edits);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to sync zone {ZoneName}", name);
+            }
+        }
+    }
+
+    private async Task<IPlacedZone?> CreateZone(WorldZone worldZone)
+    {
+        var zone = new Zone(worldZone.Settings)
+        {
+            Name = worldZone.Name,
+            Width = worldZone.Width,
+            Height = worldZone.Height,
+            Membership = worldZone.Membership,
+        };
+
+        // Subscribe before sending, so the response cannot be missed.
+        var upsertTask = _realWorld.WaitForZoneUpsert(z => z.Name == worldZone.Name, TimeSpan.FromSeconds(5));
+        _client.Send(zone.ToUpsertPacket(string.Empty));
+
+        return await upsertTask;
+    }
+
+    /// <summary>
+    /// Brings the settings of an existing zone in line with the generated ones. Keeps its editor color and area.
+    /// </summary>
+    private void UpdateZoneSettings(IPlacedZone placedZone, WorldZone worldZone)
+    {
+        var current = placedZone.Zone;
+        var zone = new Zone(worldZone.Settings)
+        {
+            Name = worldZone.Name,
+            Hue = current.Hue,
+            Width = current.Width,
+            Height = current.Height,
+            Membership = current.Membership,
+        };
+
+        if (zone.SettingsEqual(current))
+        {
+            return;
+        }
+
+        _client.Send(zone.ToUpsertPacket(placedZone.Id));
+    }
+
+    private static IMessage CreateAreaEdit(string zoneId, Rectangle area, bool add)
+    {
+        return new WorldZoneAreaEditRequestPacket
+        {
+            ZoneId = zoneId,
+            X = area.X,
+            Y = area.Y,
+            Width = area.Width,
+            Height = area.Height,
+            Add = add,
+        };
     }
 
     public void QueueBlockUpdate(WorldLayer layer, int x, int y, IPixelBlock block)

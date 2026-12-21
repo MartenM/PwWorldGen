@@ -72,6 +72,22 @@ public class WorldContext
         }
     }
 
+    /// <summary>
+    /// Gets a zone by name, creating it if no step has added it yet.
+    /// </summary>
+    /// <param name="name">Name of the zone, which is also how it is matched with zones in the real world.</param>
+    /// <param name="hue">Editor color, used only when the zone is created.</param>
+    public WorldZone GetZone(string name, int hue = 0)
+    {
+        if (!Data.Zones.TryGetValue(name, out var zone))
+        {
+            zone = new WorldZone(name, Data.Width, Data.Height, hue);
+            Data.Zones[name] = zone;
+        }
+
+        return zone;
+    }
+
     public bool IsSolidBlock(int x, int y)
     {
         if (x < 0 || x >= Width || y < 0 || y >= Height)

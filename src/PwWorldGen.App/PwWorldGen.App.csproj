@@ -15,9 +15,9 @@
       </PackageReference>
       <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
       <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
-      <PackageReference Include="PixelPilot.ChatCommands" Version="1.16.0" />
-      <PackageReference Include="PixelPilot.Core" Version="1.16.0" />
-      <PackageReference Include="PixelPilot.Structures" Version="1.16.0" />
+      <PackageReference Include="PixelPilot.ChatCommands" Version="1.16.6" />
+      <PackageReference Include="PixelPilot.Core" Version="1.16.6" />
+      <PackageReference Include="PixelPilot.Structures" Version="1.16.6" />
     </ItemGroup>
 
     <ItemGroup>

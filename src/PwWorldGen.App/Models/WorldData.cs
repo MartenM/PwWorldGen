@@ -33,7 +33,12 @@ public class WorldData
     public IPixelBlock[,,] Blocks { get; private set; }
     
     public bool[,] InvisibleBlocks { get; private set; }
-    
+
+    /// <summary>
+    /// Zones produced by the generator steps, by name.
+    /// </summary>
+    public Dictionary<string, WorldZone> Zones { get; } = new();
+
     public int Width { get; private set; }
     public int Height { get; private set; }
 

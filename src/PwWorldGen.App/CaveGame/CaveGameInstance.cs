@@ -295,7 +295,7 @@ public class CaveGameInstance
             GroundBaseY = 60,
             TreasureAmount = treasureCount,
             GroundFreqModifier = 1.0,
-            GroundMaxVariationModifier = 2.0,
+            GroundMaxVariationModifier = 10.0,
             DungeonRoomsCountModifiers = 1,
             HugeTreeSpawnModifier = 1,
             LiquidPoolCountModifier = 1,
@@ -307,6 +307,8 @@ public class CaveGameInstance
         
         _caveGameWorld.FloodFromSpawn();
         _caveGameWorld.Reconstruct();
+
+        await _caveGameWorld.SyncZones();
 
         // Just to be safe.
         await _client.WaitForEmptyQueue();

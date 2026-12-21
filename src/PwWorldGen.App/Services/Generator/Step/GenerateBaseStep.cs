@@ -1,12 +1,21 @@
+using System.Drawing;
 using PixelPilot.Client.World.Blocks.V2;
 using PixelPilot.Client.World.Constants;
+using PixelPilot.Client.World.Zones;
 
 namespace PwWorldGen.App.Services.Generator.Step;
 
 public class GenerateBaseStep : IWorldGeneratorStep
 {
+    public const string AboveGroundZoneName = "Above Ground";
+    public const string UnderGroundZoneName = "Under Ground";
+
+    private const int AboveGroundHue = 200;
+    private const int UnderGroundHue = 30;
+    private const int PlayerLightStrengthMax = 100;
+
     public string StepName => "Base";
-    
+
     public void Apply(WorldContext context)
     {
         FastNoiseLite noise = context.CreateNoise();
@@ -17,6 +26,9 @@ public class GenerateBaseStep : IWorldGeneratorStep
         
         var freq = (minFreq + (context.Rnd.NextDouble() * (maxFreq - minFreq))) * context.Options.GroundFreqModifier;
         noise.SetFrequency((float) freq);
+
+        context.GetZone(AboveGroundZoneName, AboveGroundHue);
+        ConfigureUnderGroundZone(context.GetZone(UnderGroundZoneName, UnderGroundHue).Settings);
         
         for (int x = 0; x < context.Width; x++)
         {
@@ -28,9 +40,48 @@ public class GenerateBaseStep : IWorldGeneratorStep
             
             GenerateSlice(context, x, blockY);
         }
+
+        ApplyGrassEdges(context);
+    }
+
+    /// <summary>
+    /// Uses left/right grass pieces where a neighbouring column is lower, exposing the side of the grass.
+    /// </summary>
+    private void ApplyGrassEdges(WorldContext context)
+    {
+        for (int x = 1; x < context.Width - 1; x++)
+        {
+            var y = context.TerrainHeight[x];
+
+            // Higher y = lower terrain.
+            var leftOpen = context.TerrainHeight[x - 1] > y;
+            var rightOpen = context.TerrainHeight[x + 1] > y;
+
+            // A single-column peak has no matching piece; keep it as middle.
+            if (leftOpen == rightOpen) continue;
+
+            var edge = leftOpen ? PixelBlock.GrassBrickLeft : PixelBlock.GrassBrickRight;
+            context.Data.Blocks[(int)WorldLayer.Foreground, x, y] = new FlexBlock(edge);
+        }
     }
     
     
+    private static void ConfigureUnderGroundZone(Zone settings)
+    {
+        settings.Lighting = ZoneLightingState.On;
+        settings.LightColor = ColorTranslator.FromHtml("#C0C0C0"); 
+        settings.LightFeatherTop = 256;
+        settings.LightFeatherRight = 256;
+        settings.LightFeatherBottom = 256;
+        settings.LightFeatherLeft = 256;
+        settings.LightSmoothing = 125;
+
+        settings.PlayerLight = ZonePlayerLightState.On;
+        settings.PlayerLightRadius = 512;
+        settings.PlayerLightStrength = PlayerLightStrengthMax;
+        settings.PlayerLightColor = Color.FromArgb(0xFF, 0xFA, 0xCF);
+    }
+
     public void GenerateSlice(WorldContext context, int x, int y)
     {
         context.Data.Blocks[(int)WorldLayer.Foreground, x, y] = new FlexBlock(PixelBlock.GrassBrickMiddle);
@@ -39,7 +90,21 @@ public class GenerateBaseStep : IWorldGeneratorStep
         FastNoiseLite noise = context.CreateNoise();
         noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
         noise.SetFrequency(0.01f);
-        
+
+        var aboveGround = context.GetZone(AboveGroundZoneName);
+        var underGround = context.GetZone(UnderGroundZoneName);
+        for (int wy = 0; wy < context.Height; wy++)
+        {
+            if (wy < y)
+            {
+                aboveGround.Add(x, wy);
+            }
+            else
+            {
+                underGround.Add(x, wy);
+            }
+        }
+
         // Sky
         for (int wy = 0; wy < y; wy++)
         {

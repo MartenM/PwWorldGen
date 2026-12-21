@@ -299,6 +299,8 @@ public class CaveGameInstance
             DungeonRoomsCountModifiers = 1,
             HugeTreeSpawnModifier = 1,
             LiquidPoolCountModifier = 1,
+            LightMinBrightness = 0,
+            LightMaxBrightness = 50,
         };
         
         var mirror = _worldGenerator.Generate(seed, _realWorld.Width, _realWorld.Height, generatorOptions);

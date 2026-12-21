@@ -38,6 +38,19 @@ public static class PixelBlockExtensions
             case PixelBlock.MineStalactite:
             case PixelBlock.MineStalagmite:
             case PixelBlock.MineTorch:
+            case PixelBlock.DungeonTorchYellow:
+            case PixelBlock.DungeonTorchGreen:
+            case PixelBlock.DungeonTorchBlue:
+            case PixelBlock.DungeonTorchPurple:
+            case PixelBlock.DungeonTorchRed:
+            case PixelBlock.MineCrystalRed:
+            case PixelBlock.MineCrystalYellow:
+            case PixelBlock.MineCrystalGreen:
+            case PixelBlock.MineCrystalCyan:
+            case PixelBlock.MineCrystalBlue:
+            case PixelBlock.MineCrystalPurple:
+            case PixelBlock.MineCrystalWhite:
+            case PixelBlock.MineCrystalBlack:
                 return false;
         }
 

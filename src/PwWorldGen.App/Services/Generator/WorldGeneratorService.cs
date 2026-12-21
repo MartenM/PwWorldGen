@@ -24,6 +24,7 @@ public class WorldGeneratorService
         _steps.Add(new OreVeinsStep());
         
         _steps.Add(new CaveGeneratorStep());
+        _steps.Add(new BigCavernStep());
         _steps.Add(new WaterBodiesStep());
         _steps.Add(new LiquidPoolStep());
 

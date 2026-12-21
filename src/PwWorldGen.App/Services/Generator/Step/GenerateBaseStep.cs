@@ -42,6 +42,24 @@ public class GenerateBaseStep : IWorldGeneratorStep
         }
 
         ApplyGrassEdges(context);
+
+        // Picked after terrain generation so the terrain for a given seed stays the same.
+        context.GetZone(UnderGroundZoneName).Settings.LightColor = PickLightColor(context);
+    }
+
+    /// <summary>
+    /// Picks a gray overlay color with a brightness between the configured min and max (0-100).
+    /// White means no darkness, black means fully dark.
+    /// </summary>
+    private static Color PickLightColor(WorldContext context)
+    {
+        var min = Math.Clamp(context.Options.LightMinBrightness, 0, 100);
+        var max = Math.Clamp(context.Options.LightMaxBrightness, 0, 100);
+        if (min > max) (min, max) = (max, min);
+
+        var brightness = min + context.Rnd.NextDouble() * (max - min);
+        var value = (int)Math.Round(brightness / 100.0 * 255);
+        return Color.FromArgb(value, value, value);
     }
 
     /// <summary>
@@ -69,7 +87,6 @@ public class GenerateBaseStep : IWorldGeneratorStep
     private static void ConfigureUnderGroundZone(Zone settings)
     {
         settings.Lighting = ZoneLightingState.On;
-        settings.LightColor = ColorTranslator.FromHtml("#C0C0C0"); 
         settings.LightFeatherTop = 256;
         settings.LightFeatherRight = 256;
         settings.LightFeatherBottom = 256;

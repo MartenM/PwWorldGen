@@ -76,9 +76,9 @@ public class GenerateSimpleFoliage : IWorldGeneratorStep
         {
             if (dy >= 2)
             {
-                context.Data.Blocks[(int) WorldLayer.Foreground, x, y - dy] = new FlexBlock(woodPair.Foreground);
+                context.PlaceBlock(WorldLayer.Foreground, x, y - dy, new FlexBlock(woodPair.Foreground));
             }
-             context.Data.Blocks[(int) WorldLayer.Background, x, y - dy] = new FlexBlock(woodPair.Background);
+            context.PlaceBlock(WorldLayer.Background, x, y - dy, new FlexBlock(woodPair.Background));
         }
 
         // Generate canopy

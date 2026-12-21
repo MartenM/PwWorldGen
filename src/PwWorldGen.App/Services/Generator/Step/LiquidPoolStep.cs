@@ -113,5 +113,70 @@ public class LiquidPoolStep : WorldGeneratorStepBase
                 }
             }
         }
+
+        if (liquidBlock.Block == PixelBlock.LiquidWaste)
+        {
+            PlaceToxicMarkers(context, centerX, minX, maxX, minY, maxY);
+        }
+    }
+
+    /// <summary>
+    /// Places a toxic waste barrel on one side of the pool and a toxic sign on the other, so players see the danger.
+    /// </summary>
+    private void PlaceToxicMarkers(WorldContext context, int centerX, int minX, int maxX, int minY, int maxY)
+    {
+        var barrelOnLeft = context.Rnd.Next(2) == 0;
+
+        var left = FindFloorSpot(context, minX, centerX, 1, minY, maxY);
+        var right = FindFloorSpot(context, maxX, centerX, -1, minY, maxY);
+
+        var barrelSpot = barrelOnLeft ? left : right;
+        var signSpot = barrelOnLeft ? right : left;
+
+        if (barrelSpot is { } barrel)
+        {
+            context.PlaceBlock(WorldLayer.Foreground, barrel.x, barrel.y, new FlexBlock(PixelBlock.ToxicWasteBarrelOn));
+
+            // Sometimes a second barrel, one column towards the pool.
+            var nextX = barrel.x + (barrelOnLeft ? 1 : -1);
+            if (context.Rnd.NextDouble() < 0.5 && IsFloorSpot(context, nextX, barrel.y))
+            {
+                context.PlaceBlock(WorldLayer.Foreground, nextX, barrel.y, new FlexBlock(PixelBlock.ToxicWasteBarrelOn));
+            }
+        }
+
+        if (signSpot is { } sign)
+        {
+            context.PlaceBlock(WorldLayer.Foreground, sign.x, sign.y, new FlexBlock(PixelBlock.SwampSignToxic));
+        }
+    }
+
+    /// <summary>
+    /// Walks columns from <paramref name="startX"/> towards <paramref name="endX"/> and returns the first
+    /// open, dry cell that stands on solid ground.
+    /// </summary>
+    private (int x, int y)? FindFloorSpot(WorldContext context, int startX, int endX, int step, int minY, int maxY)
+    {
+        for (int x = startX; x != endX; x += step)
+        {
+            for (int y = minY; y <= maxY; y++)
+            {
+                if (IsFloorSpot(context, x, y))
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsFloorSpot(WorldContext context, int x, int y)
+    {
+        if (x < 0 || x >= context.Width || y < 0 || y + 1 >= context.Height) return false;
+        if (context.IsSolidBlock(x, y) || !context.IsSolidBlock(x, y + 1)) return false;
+
+        var overlay = context.Data.Blocks[(int)WorldLayer.Overlay, x, y];
+        return overlay == null || overlay.Block == PixelBlock.Empty;
     }
 }

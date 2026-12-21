@@ -67,7 +67,7 @@ public class CaveGameInstance
 
         _playerManager.OnPlayerJoined += (sender, player) =>
         {
-            _client.SendPm(player, "Welcome to Cave Game. Find the hidden treasure to win!");
+            _client.SendPm(player, "Welcome to Cave Game! Find the hidden treasure to win! 💎");
         };
     }
 
@@ -205,7 +205,7 @@ public class CaveGameInstance
         
         _client.SendChat($"/tp @a {x} {y}", prefix: false);
         _client.SendChat($"/givecrown #{player.Id} {x} {y}", prefix: false);
-        _client.SendChat($"{player.Username} has found the treasure!");
+        _client.SendChat($"🏆 {player.Username} has found the treasure!");
         
         Winner = player as CavePlayer;
     }
@@ -278,7 +278,7 @@ public class CaveGameInstance
         Enabled = false;
         State = GameState.Setup;
         
-        _client.SendChat("/toast @a Preparing new world... 2000 gears", prefix: false);
+        _client.SendChat("/toast @a ⚙️ Preparing new world... ⚙️ 4000 none", prefix: false);
         
         // _client.SendChat("/clearworld", prefix: false);
         await BoxPlayers(_playerManager.Players);
@@ -295,7 +295,7 @@ public class CaveGameInstance
             GroundBaseY = 60,
             TreasureAmount = treasureCount,
             GroundFreqModifier = 1.0,
-            GroundMaxVariationModifier = 10.0,
+            GroundMaxVariationModifier = 1.0,
             DungeonRoomsCountModifiers = 1,
             HugeTreeSpawnModifier = 1,
             LiquidPoolCountModifier = 1,
@@ -318,7 +318,7 @@ public class CaveGameInstance
         
         _client.SendChat("/giveeffect @a speed 0", prefix: false);
         _client.SendChat("/resetplayer @a", prefix: false);
-        _client.SendChat($"Good luck! {treasureCount} treasure(s) have been hidden! {(IsPracticeRound ? "(Practice Round)" : "(Normal Round)")}");
+        _client.SendChat($"Good luck! 💎 {treasureCount} treasure(s) have been hidden! {(IsPracticeRound ? "(Practice Round)" : "(Normal Round)")}");
         
         
         await Task.Delay(500, cancellationToken);
@@ -334,7 +334,7 @@ public class CaveGameInstance
 
         if (Winner != null)
         {
-            _client.SendChat($"/toast @a {Winner.Username} has found the treasure! 10000 crown", prefix: false);
+            _client.SendChat($"/toast @a 🏆 {Winner.Username} has found the treasure! 🏆 10000 none", prefix: false);
             
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
             context.Attach(Winner.Profile);

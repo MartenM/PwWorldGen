@@ -14,4 +14,6 @@ public class WorldGeneratorOptions
     public double HugeTreeSpawnModifier { get; set; } = 1.0;
 
     public double LiquidPoolCountModifier { get; set; } = 1.0;
+
+    public double OreVeinCountModifier { get; set; } = 1.0;
 }

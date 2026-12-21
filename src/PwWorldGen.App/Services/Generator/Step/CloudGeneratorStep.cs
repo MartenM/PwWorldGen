@@ -15,7 +15,11 @@ public class CloudGeneratorStep : IWorldGeneratorStep
             var cloudChance = context.Rnd.NextDouble();
             if (cloudChance < 0.15)
             {
-                GenerateCloud(context, x, Math.Max(10, context.TerrainHeight[x] - aboveTerrainHeight - context.Rnd.Next(context.TerrainHeight[x] - aboveTerrainHeight)), (int) context.Rnd.NextInt64(5) + 2);
+                // Space available above the terrain for clouds; skip columns where the terrain is too high.
+                int availableHeight = context.TerrainHeight[x] - aboveTerrainHeight;
+                if (availableHeight <= 0) continue;
+
+                GenerateCloud(context, x, Math.Max(10, availableHeight - context.Rnd.Next(availableHeight)), (int) context.Rnd.NextInt64(5) + 2);
             }
         }
     }

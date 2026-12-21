@@ -53,7 +53,7 @@ builder.Services.AddSingleton<PixelPilotClient>((provider) =>
     var client = PixelPilotClient.Builder()
         .SetEmail(options.Value.Email)
         .SetPassword(options.Value.Password)
-        .SetPrefix("[BOT] ")
+        .SetPrefix("[🤖] ")
         .Build();
 
     return client;
@@ -81,6 +81,7 @@ builder.Services.AddSingleton<ChatCommand, StopCommand>();
 builder.Services.AddSingleton<ChatCommand, WorldUpdateCommand>();
 builder.Services.AddSingleton<ChatCommand, DiscoverCommand>();
 builder.Services.AddSingleton<ChatCommand, WinsCommand>();
+builder.Services.AddSingleton<ChatCommand, HighscoresCommand>();
 
 // Game related services.
 builder.Services.AddSingleton<GameLoopWatcher>();

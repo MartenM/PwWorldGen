@@ -33,6 +33,11 @@ public static class PixelBlockExtensions
             case PixelBlock.GravityDot:
             case PixelBlock.ClimbableRopeVertical:
             case PixelBlock.CloudWhiteCenter:
+            case PixelBlock.ToxicWasteBarrelOn:
+            case PixelBlock.SwampSignToxic:
+            case PixelBlock.MineStalactite:
+            case PixelBlock.MineStalagmite:
+            case PixelBlock.MineTorch:
                 return false;
         }
 

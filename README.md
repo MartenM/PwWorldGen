@@ -1,5 +1,7 @@
 # PwWorldGen
 
+![PwWorldGen example world](misc/readme-banner-example.png)
+
 A procedural world generator bot for PixelWalker, built on [PixelPilot](https://www.nuget.org/packages/PixelPilot.Core). It generates seeded cave worlds in-game and runs a cave game on top of them, with progress tracked in SQLite.
 
 ## Running

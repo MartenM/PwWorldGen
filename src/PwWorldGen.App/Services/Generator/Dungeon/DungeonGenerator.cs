@@ -27,6 +27,12 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
 
     public abstract PwBoundingBox GetBounds(WorldContext context);
 
+    /// <summary>
+    /// The zone the rooms of this dungeon are put in, or null to leave them in whatever zone they are in.
+    /// Called once per generation, before any room is placed.
+    /// </summary>
+    protected virtual WorldZone? GetZone(WorldContext context) => null;
+
     public virtual Point GetStart(WorldContext context)
     {
         var bounds = GetBounds(context);
@@ -190,6 +196,10 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
         var occupied = new HashSet<(int x, int y, int layer)>();
 
         var bounds = GetBounds(context);
+        var zone = GetZone(context);
+        var otherZones = zone == null
+            ? new List<WorldZone>()
+            : context.Data.Zones.Values.Where(z => z != zone).ToList();
 
         bool CanPlace(int offsetX, int offsetY, Structure structure)
         {
@@ -224,7 +234,15 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
             context.PlaceStructure(structure, offsetX, offsetY);
             foreach (var b in structure.BlocksWithEmpty)
             {
-                occupied.Add((b.X + offsetX,  b.Y + offsetY, b.Layer));
+                var wx = b.X + offsetX;
+                var wy = b.Y + offsetY;
+                occupied.Add((wx, wy, b.Layer));
+
+                if (zone == null) continue;
+
+                // Keep cells in only one zone, so the dungeon settings are not mixed with those around it.
+                zone.Add(wx, wy);
+                foreach (var other in otherZones) other.Remove(wx, wy);
             }
         }
 

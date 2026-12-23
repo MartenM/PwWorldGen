@@ -302,7 +302,11 @@ public class CaveGameInstance
             LightMinBrightness = 0,
             LightMaxBrightness = 50,
         };
-        
+
+        var preset = WorldPresets.Pick(Random.Shared);
+        preset.Apply(generatorOptions);
+        _logger.LogInformation("Generating world with seed {Seed} and preset {Preset}", seed, preset.Name);
+
         var mirror = _worldGenerator.Generate(seed, _realWorld.Width, _realWorld.Height, generatorOptions);
         
         _caveGameWorld.SetWorldData(mirror);
@@ -321,7 +325,12 @@ public class CaveGameInstance
         _client.SendChat("/giveeffect @a speed 0", prefix: false);
         _client.SendChat("/resetplayer @a", prefix: false);
         _client.SendChat($"Good luck! 💎 {treasureCount} treasure(s) have been hidden! {(IsPracticeRound ? "(Practice Round)" : "(Normal Round)")}");
-        
+
+        if (preset != WorldPresets.Default)
+        {
+            _client.SendChat($"This round: {preset.Name}! {preset.Description}");
+        }
+
         
         await Task.Delay(500, cancellationToken);
         

@@ -8,7 +8,7 @@ namespace PwWorldGen.App.Services;
 
 public class WorldContext
 {
-    public WorldContext(int height, int width, int seed, WorldGeneratorOptions options)
+    public WorldContext(int width, int height, int seed, WorldGeneratorOptions options)
     {
         Height = height;
         Width = width;

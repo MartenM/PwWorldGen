@@ -6,6 +6,8 @@ public class JungleTempleGenerator : DungeonGenerator
 {
     protected override string DungeonName => "Jungle Temple";
     protected override string DungeonStructureFileName => "jungle-dungeon-3";
+
+    protected override bool IsEnabled(WorldContext context) => context.Options.JungleTemple;
     
     public override PwBoundingBox GetBounds(WorldContext context)
     {

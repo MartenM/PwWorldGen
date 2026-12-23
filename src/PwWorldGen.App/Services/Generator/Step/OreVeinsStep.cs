@@ -54,7 +54,7 @@ public class OreVeinsStep : WorldGeneratorStepBase
             if (band == null) continue;
 
             var block = band.Blocks[random.Next(band.Blocks.Length)];
-            var size = random.Next(band.MinSize, band.MaxSize + 1);
+            var size = (int)Math.Round(random.Next(band.MinSize, band.MaxSize + 1) * context.Options.OreVeinSizeModifier);
 
             PlaceCluster(context, x, y, size, block);
         }

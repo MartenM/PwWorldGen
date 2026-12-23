@@ -10,6 +10,15 @@ public class LiquidPoolStep : WorldGeneratorStepBase
     public override void Apply(WorldContext context)
     {
         var random = context.Rnd;
+        var sizeModifier = context.Options.LiquidPoolSizeModifier;
+
+        var liquids = new List<PixelBlock>();
+        if (context.Options.LavaPools) liquids.Add(PixelBlock.LiquidLava);
+        if (context.Options.ToxicPools) liquids.Add(PixelBlock.LiquidWaste);
+        if (context.Options.WaterPools) liquids.Add(PixelBlock.LiquidWater);
+
+        // Own random source for the liquid type, so a seed always gets the same liquids.
+        var liquidRnd = new Random(unchecked(context.Seed * 31 + 0x1C3D));
 
         int cavernCount = (int) (context.Rnd.Next(2, 20) * context.Options.LiquidPoolCountModifier);
 
@@ -18,10 +27,13 @@ public class LiquidPoolStep : WorldGeneratorStepBase
             int centerX = random.Next(0, context.Width);
             int centerY = random.Next(context.Options.GroundBaseY + 5, context.Height);
 
-            float radiusX = random.Next(10, 15);
-            float radiusY = random.Next(4, 8);
+            float radiusX = (float)(random.Next(10, 15) * sizeModifier);
+            float radiusY = (float)(random.Next(4, 8) * sizeModifier);
 
-            CreateEllipse(context, centerX, centerY, radiusX, radiusY);
+            if (liquids.Count == 0 || radiusX < 1 || radiusY < 1) continue;
+
+            var liquidBlock = new FlexBlock(liquids[liquidRnd.Next(liquids.Count)]);
+            CreateEllipse(context, centerX, centerY, radiusX, radiusY, liquidBlock);
         }
     }
     
@@ -30,17 +42,11 @@ public class LiquidPoolStep : WorldGeneratorStepBase
         int centerX,
         int centerY,
         float radiusX,
-        float radiusY)
+        float radiusY,
+        FlexBlock liquidBlock)
     {
         var noise = context.CreateNoise();
         noise.SetFrequency(0.5f);
-
-        var liquids = new List<FlexBlock>
-        {
-            new FlexBlock(PixelBlock.LiquidLava),
-            new FlexBlock(PixelBlock.LiquidWaste),
-            new FlexBlock(PixelBlock.LiquidWater)
-        };
 
         var bottomBlocks = new List<(FlexBlock foreground, FlexBlock background)>()
         {
@@ -49,8 +55,6 @@ public class LiquidPoolStep : WorldGeneratorStepBase
             (new FlexBlock(PixelBlock.BrickGray), new FlexBlock(PixelBlock.BrickGrayBg)),
             (new FlexBlock(PixelBlock.BrickBlack), new FlexBlock(PixelBlock.BrickBlackBg)),
         };
-        
-        var liquidBlock = liquids[new Random().Next(0, liquids.Count)];
         
         int minX = (int)(centerX - radiusX);
         int maxX = (int)(centerX + radiusX);

@@ -74,7 +74,9 @@ public class BigCavernStep : IWorldGeneratorStep
         var top = context.TerrainHeight.Max() + TopMargin;
         var bottom = context.Height - BottomMargin;
         var availableDepth = bottom - top;
-        if (availableDepth < 20)
+        var minCount = Math.Max(0, context.Options.BigCavernMinCount);
+        var maxCount = Math.Max(minCount, context.Options.BigCavernMaxCount);
+        if (availableDepth < 20 || maxCount == 0)
         {
             return;
         }
@@ -85,7 +87,7 @@ public class BigCavernStep : IWorldGeneratorStep
         var theme = Themes[rnd.Next(Themes.Length)];
         ConfigureZone(rnd, theme, zone.Settings);
 
-        var count = rnd.Next(1, 3);
+        var count = rnd.Next(minCount, maxCount + 1);
         var placed = new List<Rectangle>();
 
         for (int i = 0; i < count; i++)

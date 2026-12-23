@@ -8,17 +8,22 @@ public class CaveGeneratorStep : IWorldGeneratorStep
     public string StepName => "Caves";
     public void Apply(WorldContext context)
     {
+        var sizeModifier = Math.Max(0.1, context.Options.CaveSizeModifier);
+
+        // At 1.0 these are the original thresholds (0.15 and 0); more caves lowers them, fewer raises them.
+        var thresholdShift = (context.Options.CaveAmountModifier - 1.0) * 0.15;
+        var caveThreshold = 0.15 - thresholdShift;
+        var edgeCaveThreshold = 0.0 - thresholdShift;
+
+        var lavaStartY = context.Height - Math.Max(0, context.Options.LavaLayerHeight);
+
         FastNoiseLite caveNoise = context.CreateNoise();
         caveNoise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
-        caveNoise.SetFrequency(0.1f);
+        caveNoise.SetFrequency((float)(0.1 / sizeModifier));
         
         FastNoiseLite edgeGeneration = context.CreateNoise();
         edgeGeneration.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
-        edgeGeneration.SetFrequency(0.3f);
-        
-        FastNoiseLite caveOpeningNoise = context.CreateNoise();
-        caveOpeningNoise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
-        caveOpeningNoise.SetFrequency(0.01f);
+        edgeGeneration.SetFrequency((float)(0.3 / sizeModifier));
         
         for (int x = 0; x < context.Width; x++)
         {
@@ -27,9 +32,9 @@ public class CaveGeneratorStep : IWorldGeneratorStep
                 var cave = caveNoise.GetNoise(x, y);
                 var edge = edgeGeneration.GetNoise(x, y);
                 
-                if (cave > 0.15)
+                if (cave > caveThreshold)
                 {
-                    if (y >= context.Height - 30)
+                    if (y >= lavaStartY)
                     {
                         context.Data.Blocks[2, x, y] = new FlexBlock(PixelBlock.LiquidLava);
                         context.Data.Blocks[(int)WorldLayer.Background, x, y] = new FlexBlock(PixelBlock.LavaDarkRedBg);
@@ -39,9 +44,9 @@ public class CaveGeneratorStep : IWorldGeneratorStep
                     continue;
                 }
                 
-                if (cave > 0 && edge > 0.2)
+                if (cave > edgeCaveThreshold && edge > 0.2)
                 {
-                    if (y >= context.Height - 30)
+                    if (y >= lavaStartY)
                     {
                         context.Data.Blocks[2, x, y] = new FlexBlock(PixelBlock.LiquidLava);
                         context.Data.Blocks[(int)WorldLayer.Background, x, y] = new FlexBlock(PixelBlock.LavaDarkRedBg);

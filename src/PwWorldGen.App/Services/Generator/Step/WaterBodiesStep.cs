@@ -5,9 +5,15 @@ namespace PwWorldGen.App.Services.Generator.Step;
 
 public class WaterBodiesStep : IWorldGeneratorStep
 {
-    public string StepName { get; }
+    public string StepName => "Water Bodies";
     public void Apply(WorldContext context)
     {
+        var amount = context.Options.WaterBodyAmountModifier;
+        if (amount <= 0) return;
+
+        // 0.4 at the default amount; more water lowers the threshold.
+        var threshold = (float)(0.4 - (amount - 1.0) * 0.2);
+
         var noise = context.CreateNoise();
         noise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
         noise.SetFrequency(0.03f);
@@ -18,7 +24,7 @@ public class WaterBodiesStep : IWorldGeneratorStep
             for (int y = context.TerrainHeight[x] + 10; y < context.Height; y++)
             {
                 var noiseValue = noise.GetNoise(x, y);
-                if (noiseValue > 0.4f)
+                if (noiseValue > threshold)
                 {
                     if (context.IsSolidBlock(x, y))
                     {

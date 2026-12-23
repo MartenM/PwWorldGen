@@ -13,7 +13,7 @@ public class CloudGeneratorStep : IWorldGeneratorStep
         for (int x = 0; x < context.Width; x++)
         {
             var cloudChance = context.Rnd.NextDouble();
-            if (cloudChance < 0.15)
+            if (cloudChance < 0.15 * context.Options.CloudAmountModifier)
             {
                 // Space available above the terrain for clouds; skip columns where the terrain is too high.
                 int availableHeight = context.TerrainHeight[x] - aboveTerrainHeight;

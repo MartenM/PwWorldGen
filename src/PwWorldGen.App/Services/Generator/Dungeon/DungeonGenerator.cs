@@ -22,8 +22,15 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
 
     public void Apply(WorldContext context)
     {
+        if (!IsEnabled(context)) return;
+
         GenerateDungeon(context);
     }
+
+    /// <summary>
+    /// Whether this dungeon is generated for the given world, usually read from its <see cref="WorldGeneratorOptions"/>.
+    /// </summary>
+    protected virtual bool IsEnabled(WorldContext context) => true;
 
     public abstract PwBoundingBox GetBounds(WorldContext context);
 

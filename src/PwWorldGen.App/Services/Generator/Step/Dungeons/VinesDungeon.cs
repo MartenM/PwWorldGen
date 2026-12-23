@@ -13,6 +13,8 @@ public class VinesDungeon : DungeonGenerator
     protected override string DungeonName => "Vines";
     protected override string DungeonStructureFileName => "vines-dungeon";
 
+    protected override bool IsEnabled(WorldContext context) => context.Options.VinesDungeon;
+
     public VinesDungeon()
     {
         MaxRooms = 25;

@@ -11,7 +11,9 @@ public class HugeTreeStep : IWorldGeneratorStep
     {
         var spawnChance = context.Rnd.NextDouble();
         
-        var amount = context.Rnd.Next(4 * (int) context.Options.HugeTreeSpawnModifier);
+        var amount = context.Rnd.Next(Math.Max(0, (int)(4 * context.Options.HugeTreeSpawnModifier)));
+        var minHeight = Math.Max(1, context.Options.HugeTreeMinHeight);
+        var maxHeight = Math.Max(minHeight, context.Options.HugeTreeMaxHeight);
 
         for (int i = 0; i < amount; i++)
         {
@@ -19,7 +21,7 @@ public class HugeTreeStep : IWorldGeneratorStep
             var x = context.Rnd.Next(context.Width - 2 * padding) + padding;
             var y = context.TerrainHeight[x] + 5;
 
-            var height = 40 + context.Rnd.Next(50);
+            var height = minHeight + context.Rnd.Next(maxHeight - minHeight + 1);
         
             CreateHugeTree(context, x, y, height);
         }

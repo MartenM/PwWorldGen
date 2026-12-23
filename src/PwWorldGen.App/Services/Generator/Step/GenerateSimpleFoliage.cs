@@ -33,13 +33,17 @@ public class GenerateSimpleFoliage : IWorldGeneratorStep
                 PixelBlock.Empty,
             };
 
-            if (decoChance < 0.4 + decoModifier)
+            // At 1.0 these are the original chances: 0.4 + decoModifier and 0.5 + treeModifier.
+            var decoThreshold = (0.4 + decoModifier) * context.Options.FoliageAmountModifier;
+            var treeThreshold = decoThreshold + (0.1 + treeModifier - decoModifier) * context.Options.SmallTreeAmountModifier;
+
+            if (decoChance < decoThreshold)
             {
                 context.PlaceBlock(WorldLayer.Foreground, x, context.TerrainHeight[x] - 1, new FlexBlock(decoList[context.Rnd.Next(decoList.Count)]));
                 continue;
             }
 
-            if (decoChance < 0.5 + treeModifier)
+            if (decoChance < treeThreshold)
             {
                 CreateTree(context, x, context.TerrainHeight[x] - 1, (int) context.Rnd.NextInt64(4) + 5);
                 continue;

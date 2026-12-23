@@ -12,13 +12,17 @@ public class GenerateStonePatchesStep : IWorldGeneratorStep
         noise.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
         noise.SetFrequency(0.08f);
 
+        var amount = context.Options.StonePatchAmountModifier;
+
         for (int x = 0; x < context.Width; x++)
         {
             for (int y = context.TerrainHeight[x] + (context.Height / 4); y < context.Height - 39; y++)
             {
                 var noiseValue = noise.GetNoise(x + 1000, y + 1000);
                 
-                if (context.Rnd.Next(context.Height) > y / 2) continue;
+                // Always roll, so changing the amount does not change what later steps make for a seed.
+                var roll = context.Rnd.Next(context.Height);
+                if (amount <= 0 || roll > y / 2 * amount) continue;
                 
                 if (noiseValue < 0.02)
                 {

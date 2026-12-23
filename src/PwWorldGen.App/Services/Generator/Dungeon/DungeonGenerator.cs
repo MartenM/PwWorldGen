@@ -40,11 +40,14 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
     /// </summary>
     protected virtual WorldZone? GetZone(WorldContext context) => null;
 
+    /// <summary>The start room is kept at least this far from the edges of <see cref="GetBounds"/>.</summary>
+    private const int StartPadding = 10;
+
     public virtual Point GetStart(WorldContext context)
     {
         var bounds = GetBounds(context);
 
-        var virtualPadding = 10;
+        var virtualPadding = StartPadding;
 
         var x = bounds.TopLeftX + context.Rnd.Next(bounds.Width - virtualPadding * 2) + virtualPadding;
         var y = bounds.TopLeftY + context.Rnd.Next(bounds.Height - virtualPadding * 2) + virtualPadding;
@@ -54,6 +57,10 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
 
     public void GenerateDungeon(WorldContext context)
     {
+        // Not enough room for the dungeon, for example when the ground is very low.
+        var bounds = GetBounds(context);
+        if (bounds.Width <= StartPadding * 2 || bounds.Height <= StartPadding * 2) return;
+
         var dungeonParts = LoadDungeonParts(context);
 
         var start = GetStart(context);
@@ -256,8 +263,9 @@ public abstract class DungeonGenerator : IWorldGeneratorStep
         var startRoom = dungeonParts[context.Rnd.Next(dungeonParts.Count)];
         
 
+        // The start room does not fit, for example when the bounds are small: leave the dungeon out.
         if (!CanPlace(startX, startY, startRoom.SubStructure))
-            throw new Exception($"The initial start position of the structure was not valid. ({startX}, {startY})");
+            return;
 
         CommitPlacement(startX, startY, startRoom.SubStructure);
 

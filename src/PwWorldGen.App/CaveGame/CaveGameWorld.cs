@@ -76,9 +76,13 @@ public class CaveGameWorld
     /// <summary>
     /// Applies the zones buffered by the generator steps: makes sure each exists in the real world and has the generated membership.
     /// Missing zones are created; existing zones keep their settings and only get their area updated.
+    /// Zones in the real world that the generated world does not have are deleted, for example the big cavern zone
+    /// of the previous round when this world has no cavern. That includes zones made by hand in the world.
     /// </summary>
     public async Task SyncZones()
     {
+        DeleteZonesNotInWorld();
+
         foreach (var worldZone in VirtualWorldData.Zones.Values)
         {
             var name = worldZone.Name;
@@ -113,6 +117,21 @@ public class CaveGameWorld
             {
                 _logger.LogError(e, "Failed to sync zone {ZoneName}", name);
             }
+        }
+    }
+
+    /// <summary>
+    /// Deletes the zones in the real world that the generated world does not have, so they do not keep the
+    /// area, lighting and fog they had in the previous round.
+    /// </summary>
+    private void DeleteZonesNotInWorld()
+    {
+        var generatedNames = VirtualWorldData.Zones.Values.Select(z => z.Name).ToHashSet();
+
+        foreach (var placedZone in _realWorld.GetZones().Where(z => !generatedNames.Contains(z.Zone.Name)))
+        {
+            _logger.LogInformation("Deleting zone {ZoneName}: the generated world does not have it", placedZone.Zone.Name);
+            _client.Send(new WorldZoneDeleteRequestPacket { Id = placedZone.Id });
         }
     }
 

@@ -53,6 +53,17 @@ public class WorldGeneratorOptions
     /// <summary>Scales the size of the big caverns.</summary>
     public double BigCavernSizeModifier { get; set; } = 1.0;
 
+    /// <summary>
+    /// Smallest number of frozen areas per world. 0 with <see cref="IceCaveMaxCount"/> 0 turns them off.
+    /// </summary>
+    public int IceCaveMinCount { get; set; } = 0;
+
+    /// <summary>Largest number of frozen areas per world.</summary>
+    public int IceCaveMaxCount { get; set; } = 1;
+
+    /// <summary>Scales the size of the frozen areas.</summary>
+    public double IceCaveSizeModifier { get; set; } = 1.0;
+
     // ---------------------------------------------------------------- Liquids
 
     /// <summary>Scales how much of the caves fill up with underground lakes of water. 0 = none.</summary>

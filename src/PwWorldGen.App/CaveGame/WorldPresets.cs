@@ -110,6 +110,14 @@ public static class WorldPresets
             o.ToxicPools = false;
             o.WaterBodyAmountModifier = 0.5;
         }),
+        new WorldPreset("❄️ Frozen Depths", "Large parts of the underground are frozen solid.", o =>
+        {
+            o.IceCaveMinCount = 3;
+            o.IceCaveMaxCount = 5;
+            o.IceCaveSizeModifier = 1.3;
+            o.LavaPools = false;
+            o.LavaLayerHeight = 10;
+        }),
         new WorldPreset("⛰️ Mountains", "Steep hills and deep valleys.", o =>
         {
             o.GroundMaxVariationModifier = 3.0;

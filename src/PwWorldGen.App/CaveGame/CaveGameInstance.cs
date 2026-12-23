@@ -15,7 +15,6 @@ using PixelPilot.Client.World.Constants;
 using PixelWalker.Networking.Protobuf.WorldPackets;
 using PwWorldGen.App.Domain;
 using PwWorldGen.App.Services;
-using PwWorldGen.App.Services.Generator;
 
 namespace PwWorldGen.App.CaveGame;
 
@@ -26,7 +25,7 @@ public class CaveGameInstance
 {
     private ILogger<CaveGameInstance> _logger { get; }
     private PixelPilotClient _client;
-    private WorldGeneratorService _worldGenerator;
+    private CaveWorldBuilder _worldBuilder;
     private CaveGameWorld _caveGameWorld;
     private PixelWorld _realWorld;
     private IDbContextFactory<CaveGameContext> _contextFactory;
@@ -43,11 +42,11 @@ public class CaveGameInstance
     private Task? _gameLoopTask;
     private CancellationTokenSource _gameLoopCancellationTokenSource = new CancellationTokenSource();
 
-    public CaveGameInstance(PixelPilotClient client, ILogger<CaveGameInstance> logger, WorldGeneratorService worldGenerator, CaveGameWorld caveGameWorld, PixelWorld realWorld, CaveGamePlayerManager playerManager, IDbContextFactory<CaveGameContext> contextFactory)
+    public CaveGameInstance(PixelPilotClient client, ILogger<CaveGameInstance> logger, CaveWorldBuilder worldBuilder, CaveGameWorld caveGameWorld, PixelWorld realWorld, CaveGamePlayerManager playerManager, IDbContextFactory<CaveGameContext> contextFactory)
     {
         _client = client;
         _logger = logger;
-        _worldGenerator = worldGenerator;
+        _worldBuilder = worldBuilder;
         _caveGameWorld = caveGameWorld;
         _realWorld = realWorld;
         _playerManager = playerManager;
@@ -285,39 +284,12 @@ public class CaveGameInstance
 
         await Task.Delay(500, cancellationToken);
         
-        var seed = Random.Shared.Next(10000);
-
         IsPracticeRound = _playerManager.Players.Count() < 4;
 
-        var treasureCount = Math.Max(1, 6 - _playerManager.Players.Count(p => !p.Godmode) / 2);
-        var generatorOptions = new WorldGeneratorOptions
-        {
-            GroundBaseY = 60,
-            TreasureAmount = treasureCount,
-            GroundFreqModifier = 1.0,
-            GroundMaxVariationModifier = 1.0,
-            DungeonRoomsCountModifiers = 1,
-            HugeTreeSpawnModifier = 1,
-            LiquidPoolCountModifier = 1,
-            LightMinBrightness = 0,
-            LightMaxBrightness = 50,
-        };
+        var treasureCount = CaveWorldBuilder.TreasureCountFor(_playerManager.Players.Count(p => !p.Godmode));
+        var plan = _worldBuilder.CreatePlan(treasureCount);
+        await _worldBuilder.Build(plan, revealAll: false, cancellationToken);
 
-        var preset = WorldPresets.Pick(Random.Shared);
-        preset.Apply(generatorOptions);
-        _logger.LogInformation("Generating world with seed {Seed} and preset {Preset}", seed, preset.Name);
-
-        var mirror = _worldGenerator.Generate(seed, _realWorld.Width, _realWorld.Height, generatorOptions);
-        
-        _caveGameWorld.SetWorldData(mirror);
-        
-        _caveGameWorld.FloodFromSpawn();
-        _caveGameWorld.Reconstruct();
-
-        await _caveGameWorld.SyncZones();
-
-        // Just to be safe.
-        await _client.WaitForEmptyQueue();
         await Task.Delay(500, cancellationToken);
         
         Enabled = true;
@@ -326,9 +298,9 @@ public class CaveGameInstance
         _client.SendChat("/resetplayer @a", prefix: false);
         _client.SendChat($"Good luck! 💎 {treasureCount} treasure(s) have been hidden! {(IsPracticeRound ? "(Practice Round)" : "(Normal Round)")}");
 
-        if (preset != WorldPresets.Default)
+        if (plan.Preset != WorldPresets.Default)
         {
-            _client.SendChat($"This round: {preset.Name}! {preset.Description}");
+            _client.SendChat($"This round: {plan.Preset.Name}! {plan.Preset.Description}");
         }
 
         

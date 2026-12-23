@@ -25,16 +25,14 @@ public class PwBot
     private PixelPilotClient _client;
     private BotOptions _botOptions;
     private PixelWorld _world;
-    private WorldGeneratorService _worldGenerator;
     private CaveGamePlayerManager _playerManager;
     private CaveGameInstance _caveGameInstance;
     private IDbContextFactory<CaveGameContext>  _dbContextFactory;
 
-    public PwBot(PixelPilotClient client, IOptions<BotOptions> botOptions, ILogger<PwBot> logger, WorldGeneratorService worldGenerator, CaveGamePlayerManager playerManager, PixelWorld world, CaveGameInstance caveGameInstance, IDbContextFactory<CaveGameContext> dbContextFactory)
+    public PwBot(PixelPilotClient client, IOptions<BotOptions> botOptions, ILogger<PwBot> logger, CaveGamePlayerManager playerManager, PixelWorld world, CaveGameInstance caveGameInstance, IDbContextFactory<CaveGameContext> dbContextFactory)
     {
         _client = client;
         _logger = logger;
-        _worldGenerator = worldGenerator;
         _playerManager = playerManager;
         _world = world;
         _caveGameInstance = caveGameInstance;
@@ -65,48 +63,6 @@ public class PwBot
         
         await _client.Connect(_botOptions.WorldId);
         _client.SendChat("Connected!");
-    }
-
-    public async Task Generate()
-    {
-        _client.SendChat("/clearworld", prefix: false);
-        await Task.Delay(500);
-        
-        var seed = Random.Shared.Next(10000);
-
-        var options = new WorldGeneratorOptions
-        {
-            GroundBaseY = 100,
-            TreasureAmount = 10,
-            DungeonRoomsCountModifiers = 1,
-            HugeTreeSpawnModifier = 1
-        };
-        
-        var mirror = _worldGenerator.Generate(seed, _world.Width, _world.Height, options);
-
-        var placedBlocks = new List<IPlacedBlock>();
-        for (int i = 0; i < 3; i++)
-        {
-            for (int x = 0; x < _world.Width; x++)
-            {
-                for (int y = 0; y < _world.Height; y++)
-                {
-                    var block = mirror.Blocks[i, x, y];
-                    if (block == null)
-                    {
-                        continue;
-                    }
-                    
-                    placedBlocks.Add(new PlacedBlock(x, y, i, block));
-                }
-            }
-        }
-
-        var packets = placedBlocks.ToChunkedPackets();
-        _client.SendRange(packets);
-
-        await _client.WaitForEmptyQueue();
-        _client.SendChat("/resetplayer @a", prefix: false);
     }
 
     public async Task Stop()

@@ -39,13 +39,7 @@ public class VinesDungeon : DungeonGenerator
 
     private static void ConfigureZone(Zone settings)
     {
-        settings.Lighting = ZoneLightingState.On;
-        settings.LightColor = ColorTranslator.FromHtml("#32D146");
-        settings.LightFeatherTop = 128;
-        settings.LightFeatherRight = 128;
-        settings.LightFeatherBottom = 128;
-        settings.LightFeatherLeft = 128;
-        settings.LightSmoothing = 125;
+        settings.Lighting = ZoneLightingState.Inherit;
 
         settings.PlayerLight = ZonePlayerLightState.On;
         settings.PlayerLightRadius = 384;

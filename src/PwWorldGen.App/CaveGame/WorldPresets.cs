@@ -17,7 +17,7 @@ public record WorldPreset(string Name, string Description, Action<WorldGenerator
 public static class WorldPresets
 {
     /// <summary>The chance that a round uses one of the <see cref="Special"/> presets instead of the default.</summary>
-    public const double SpecialChance = 0.25;
+    public const double SpecialChance = 0.8;
 
     public static readonly WorldPreset Default = new("Normal", "A regular cave world.", _ => { });
 
@@ -71,8 +71,8 @@ public static class WorldPresets
         }),
         new WorldPreset("💎 Rich Veins", "The rock is packed with ore.", o =>
         {
-            o.OreVeinCountModifier = 2.0;
-            o.OreVeinSizeModifier = 1.5;
+            o.OreVeinCountModifier = 5.0;
+            o.OreVeinSizeModifier = 3.0;
         }),
         new WorldPreset("🌳 Overgrown", "Giant trees and thick plants on the surface.", o =>
         {
@@ -83,14 +83,28 @@ public static class WorldPresets
         }),
         new WorldPreset("🏛️ Ancient Ruins", "The dungeons stretch much further.", o =>
         {
-            o.DungeonRoomsCountModifiers = 2.0;
+            o.DungeonRoomsCountModifiers = 4.0;
         }),
         new WorldPreset("⛰️ Mountains", "Steep hills and deep valleys.", o =>
         {
             o.GroundMaxVariationModifier = 3.0;
-            o.GroundFreqModifier = 0.7;
+            o.GroundFreqModifier = 1.5;
         }),
     };
+
+    /// <summary>The default preset followed by all special ones.</summary>
+    public static IEnumerable<WorldPreset> All => Special.Prepend(Default);
+
+    /// <summary>
+    /// Finds a preset by (part of) its name, case ignored: "flooded" finds "🌊 Flooded Caves". Null if none matches.
+    /// </summary>
+    public static WorldPreset? Find(string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) return null;
+
+        return All.FirstOrDefault(p => p.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// Picks the preset for a round: one of the <see cref="Special"/> presets with a chance of

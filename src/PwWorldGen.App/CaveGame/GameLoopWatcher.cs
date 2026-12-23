@@ -22,11 +22,12 @@ public class GameLoopWatcher : IDisposable
             throw new InvalidOperationException("Watcher already running.");
         }
             
-        _watcherTask = Task.Run(async void () =>
+        var token = _cancellationTokenSource.Token;
+        _watcherTask = Task.Run(async () =>
         {
             try
             {
-                await Watch();
+                await Watch(token);
             }
             catch (TaskCanceledException ex)
             {
@@ -46,26 +47,27 @@ public class GameLoopWatcher : IDisposable
         {
             await _cancellationTokenSource.CancelAsync();
             await _watcherTask;
+            _watcherTask = null;
         }
         
         _cancellationTokenSource.Dispose();
         _cancellationTokenSource = new CancellationTokenSource();
     }
 
-    public async Task Watch()
+    public async Task Watch(CancellationToken cancellationToken)
     {
         // Always just start a round.
         await _caveGameInstance.StartRound();
         
-        while (!_cancellationTokenSource.IsCancellationRequested)
+        while (!cancellationToken.IsCancellationRequested)
         {
             if (_caveGameInstance.State == GameState.Finished)
             {
-                await Task.Delay(1000);
+                await Task.Delay(1000, cancellationToken);
                 await _caveGameInstance.StartRound();
             }
             
-            await Task.Delay(200, _cancellationTokenSource.Token);
+            await Task.Delay(200, cancellationToken);
         }
     }
 

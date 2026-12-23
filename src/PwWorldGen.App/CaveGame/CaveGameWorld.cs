@@ -410,6 +410,21 @@ public class CaveGameWorld
         }
     }
 
+    /// <summary>
+    /// Marks the whole world as discovered without queueing the tiles to be sent.
+    /// Call before <see cref="Reconstruct"/>, which then places everything.
+    /// </summary>
+    public void RevealAll()
+    {
+        for (int x = 0; x < VirtualWorldData.Width; x++)
+        {
+            for (int y = 0; y < VirtualWorldData.Height; y++)
+            {
+                VisibleBlocks[x, y] = true;
+            }
+        }
+    }
+
     public void Simulate()
     {
         WaterSimulation.SimulateTick();

@@ -87,6 +87,7 @@ builder.Services.AddSingleton<ChatCommand, HighscoresCommand>();
 builder.Services.AddSingleton<GameLoopWatcher>();
 builder.Services.AddSingleton<CaveGameInstance>();
 builder.Services.AddSingleton<CaveGameWorld>();
+builder.Services.AddSingleton<CaveWorldBuilder>();
 
 builder.Services.AddSingleton<WorldGeneratorService>();
 

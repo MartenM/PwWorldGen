@@ -27,7 +27,7 @@ public record WorldPreset(string Name, string Description, Action<WorldGenerator
 public static class WorldPresets
 {
     /// <summary>The chance that a round uses one of the <see cref="Special"/> presets instead of the default.</summary>
-    public const double SpecialChance = 0.8;
+    public const double SpecialChance = 0.4;
 
     public static readonly WorldPreset Default = new("Normal", "A regular cave world.", _ => { });
 

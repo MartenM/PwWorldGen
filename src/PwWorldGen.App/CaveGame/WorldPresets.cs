@@ -1,3 +1,4 @@
+using System.Drawing;
 using PwWorldGen.App.Services;
 
 namespace PwWorldGen.App.CaveGame;
@@ -7,8 +8,17 @@ namespace PwWorldGen.App.CaveGame;
 /// </summary>
 /// <param name="Name">Shown to the players when the preset is picked, emoji included.</param>
 /// <param name="Description">One line that tells the players what is different this round.</param>
-/// <param name="Apply">Changes the round's options. Only touches what makes the preset different.</param>
-public record WorldPreset(string Name, string Description, Action<WorldGeneratorOptions> Apply);
+/// <param name="Apply">
+/// Changes the round's options, given the size of the world in blocks. Only touches what makes the preset different.
+/// </param>
+public record WorldPreset(string Name, string Description, Action<WorldGeneratorOptions, Size> Apply)
+{
+    /// <summary>A preset that does not depend on the size of the world.</summary>
+    public WorldPreset(string name, string description, Action<WorldGeneratorOptions> apply)
+        : this(name, description, (options, _) => apply(options))
+    {
+    }
+}
 
 /// <summary>
 /// The presets a round can be played with. Most rounds use <see cref="Default"/>;
@@ -84,6 +94,21 @@ public static class WorldPresets
         new WorldPreset("🏛️ Ancient Ruins", "The dungeons stretch much further.", o =>
         {
             o.DungeonRoomsCountModifiers = 4.0;
+        }),
+        new WorldPreset("☁️ Sky Realm", "The ground lies far below a huge open sky.", (o, size) =>
+        {
+            o.GroundBaseY = (int)(size.Height * 0.8);
+            o.CloudAmountModifier = 2.5;
+            o.HugeTreeSpawnModifier = 3.0;
+            o.HugeTreeMaxHeight = (int) (size.Height * 0.8);
+        }),
+        new WorldPreset("🔥 Magma Rising", "Lava fills the whole lower half of the world.", (o, size) =>
+        {
+            o.LavaLayerHeight = (int)(size.Height * 0.45);
+            o.LavaPools = true;
+            o.WaterPools = false;
+            o.ToxicPools = false;
+            o.WaterBodyAmountModifier = 0.5;
         }),
         new WorldPreset("⛰️ Mountains", "Steep hills and deep valleys.", o =>
         {

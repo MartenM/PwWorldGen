@@ -1,3 +1,4 @@
+using System.Drawing;
 using Microsoft.Extensions.Logging;
 using PixelPilot.Client;
 using PixelPilot.Client.World;
@@ -54,7 +55,7 @@ public class CaveWorldBuilder
         };
 
         preset ??= WorldPresets.Pick(Random.Shared);
-        preset.Apply(options);
+        preset.Apply(options, new Size(_realWorld.Width, _realWorld.Height));
 
         return new CaveWorldPlan(seed ?? Random.Shared.Next(10000), preset, options);
     }

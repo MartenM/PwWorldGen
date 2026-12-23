@@ -26,7 +26,8 @@ public class VinesDungeon : DungeonGenerator
         {
             Point = new Point(0, context.Options.GroundBaseY),
             Width = context.Width,
-            Height = 100
+            // Stay inside the world when the ground is low. GetStart needs more than 20 rows.
+            Height = Math.Max(21, Math.Min(100, context.Height - context.Options.GroundBaseY - 10))
         };
     }
 

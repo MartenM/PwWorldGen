@@ -109,6 +109,12 @@ public class WorldGeneratorOptions
     /// <summary>The number of treasure chests hidden in the world.</summary>
     public required int TreasureAmount { get; set; }
 
+    /// <summary>
+    /// The highest a treasure can be placed, as a y coordinate (smaller = higher up).
+    /// Raise it to keep treasures out of the sky in worlds with low ground.
+    /// </summary>
+    public int TreasureMinY { get; set; } = 25;
+
     // ---------------------------------------------------------------- Lighting
 
     /// <summary>

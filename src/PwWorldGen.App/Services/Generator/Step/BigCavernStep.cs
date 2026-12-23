@@ -72,7 +72,8 @@ public class BigCavernStep : IWorldGeneratorStep
     public void Apply(WorldContext context)
     {
         var top = context.TerrainHeight.Max() + TopMargin;
-        var bottom = context.Height - BottomMargin;
+        // Stay above the lava layer, however high it reaches.
+        var bottom = context.Height - Math.Max(BottomMargin, context.Options.LavaLayerHeight + 5);
         var availableDepth = bottom - top;
         var minCount = Math.Max(0, context.Options.BigCavernMinCount);
         var maxCount = Math.Max(minCount, context.Options.BigCavernMaxCount);

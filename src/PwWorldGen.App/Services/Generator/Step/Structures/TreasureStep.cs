@@ -22,7 +22,8 @@ public class TreasureStep : IWorldGeneratorStep
             var padding = 25;
 
             var x = context.Rnd.Next(context.Width - 2 * padding) + padding;
-            var y = context.Rnd.Next(context.Height - 2 * padding) + padding;
+            var minY = Math.Clamp(context.Options.TreasureMinY, padding, context.Height - padding - 1);
+            var y = context.Rnd.Next(context.Height - padding - minY) + minY;
 
             Structure structure = null;
             if (y <= context.TerrainHeight[x] - 5)

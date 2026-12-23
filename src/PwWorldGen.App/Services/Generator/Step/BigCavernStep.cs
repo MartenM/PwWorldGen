@@ -549,6 +549,7 @@ public class BigCavernStep : IWorldGeneratorStep
         settings.LightFeatherBottom = 150;
         settings.LightFeatherLeft = 150;
         settings.LightSmoothing = 125;
+        
         settings.LightMarginBottom = 150;
         settings.LightMarginTop = 150;
         settings.LightMarginRight = 150;
@@ -564,7 +565,7 @@ public class BigCavernStep : IWorldGeneratorStep
         settings.FogOpacity = 80;
         settings.FogDensity = 40;
         settings.FogSpeed = 25;
-        settings.FogDirection = rnd.Next(2) == 0 ? 90 : 270;
+        settings.FogDirection = 90;
         settings.FogFeatherTop = 128;
         settings.FogFeatherRight = 128;
         settings.FogFeatherBottom = 128;

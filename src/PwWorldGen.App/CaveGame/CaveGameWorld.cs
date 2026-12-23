@@ -79,44 +79,49 @@ public class CaveGameWorld
     /// Zones in the real world that the generated world does not have are deleted, for example the big cavern zone
     /// of the previous round when this world has no cavern. That includes zones made by hand in the world.
     /// </summary>
-    public async Task SyncZones()
+    public async Task SyncZones(int attempts = 2)
     {
         DeleteZonesNotInWorld();
-
-        foreach (var worldZone in VirtualWorldData.Zones.Values)
+        
+        for (int i = 0; i < attempts; i++)
         {
-            var name = worldZone.Name;
-            var targetMembership = worldZone.Membership;
-            try
+            foreach (var worldZone in VirtualWorldData.Zones.Values)
             {
-                var placedZone = _realWorld.GetZones().FirstOrDefault(z => z.Zone.Name == name)
-                                 ?? await CreateZone(worldZone);
-
-                if (placedZone == null)
+                var name = worldZone.Name;
+                var targetMembership = worldZone.Membership;
+                try
                 {
-                    _logger.LogWarning("Zone {ZoneName} could not be created", name);
-                    continue;
+                    var placedZone = _realWorld.GetZones().FirstOrDefault(z => z.Zone.Name == name)
+                                     ?? await CreateZone(worldZone);
+
+                    if (placedZone == null)
+                    {
+                        _logger.LogWarning("Zone {ZoneName} could not be created", name);
+                        continue;
+                    }
+
+                    UpdateZoneSettings(placedZone, worldZone);
+
+                    var currentMembership = placedZone.Zone.Membership;
+                    if (currentMembership.GetLength(0) != targetMembership.GetLength(0) ||
+                        currentMembership.GetLength(1) != targetMembership.GetLength(1))
+                    {
+                        currentMembership = new bool[targetMembership.GetLength(0), targetMembership.GetLength(1)];
+                    }
+
+                    var (add, remove) = ZoneMembershipRects.Diff(currentMembership, targetMembership);
+                    var edits = remove.Select(r => CreateAreaEdit(placedZone.Id, r, false))
+                        .Concat(add.Select(r => CreateAreaEdit(placedZone.Id, r, true)));
+
+                    _client.SendRange(edits);
                 }
-
-                UpdateZoneSettings(placedZone, worldZone);
-
-                var currentMembership = placedZone.Zone.Membership;
-                if (currentMembership.GetLength(0) != targetMembership.GetLength(0) ||
-                    currentMembership.GetLength(1) != targetMembership.GetLength(1))
+                catch (Exception e)
                 {
-                    currentMembership = new bool[targetMembership.GetLength(0), targetMembership.GetLength(1)];
+                    _logger.LogError(e, "Failed to sync zone {ZoneName}", name);
                 }
-
-                var (add, remove) = ZoneMembershipRects.Diff(currentMembership, targetMembership);
-                var edits = remove.Select(r => CreateAreaEdit(placedZone.Id, r, false))
-                    .Concat(add.Select(r => CreateAreaEdit(placedZone.Id, r, true)));
-
-                _client.SendRange(edits);
             }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Failed to sync zone {ZoneName}", name);
-            }
+            
+            await _client.WaitForEmptyQueue();
         }
     }
 
@@ -130,6 +135,10 @@ public class CaveGameWorld
 
         foreach (var placedZone in _realWorld.GetZones().Where(z => !generatedNames.Contains(z.Zone.Name)))
         {
+            if (placedZone.Zone.Name == "World")
+            {
+                continue;
+            }
             _logger.LogInformation("Deleting zone {ZoneName}: the generated world does not have it", placedZone.Zone.Name);
             _client.Send(new WorldZoneDeleteRequestPacket { Id = placedZone.Id });
         }

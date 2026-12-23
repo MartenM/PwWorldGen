@@ -7,13 +7,14 @@ namespace PwWorldGen.App.Services.Generator.Step;
 
 /// <summary>
 /// Carves one or two very large chambers underground with cellular automata.
-/// Each world's caverns share the <see cref="ZoneName"/> zone, which has its own lighting and fog.
+/// Each cavern gets its own theme and its own zone (see <see cref="ZoneName"/>) with matching lighting and fog.
 /// </summary>
 public class BigCavernStep : IWorldGeneratorStep
 {
-    public const string ZoneName = "Big Cavern";
+    public const string ZoneNamePrefix = "Big Cavern";
 
-    private const int ZoneHue = 260;
+    /// <summary>The zone of the caverns with the given theme.</summary>
+    public static string ZoneName(string themeName) => $"{ZoneNamePrefix} ({themeName})";
 
     /// <summary>Rows kept solid below the deepest terrain point.</summary>
     private const int TopMargin = 15;
@@ -45,25 +46,26 @@ public class BigCavernStep : IWorldGeneratorStep
     private const double CrystalChance = 0.3;
 
     /// <summary>
-    /// The look of a world's caverns: light and fog tint, with torches, minerals and crystals of the same color.
+    /// The look of a cavern: light and fog tint, with torches, minerals and crystals of the same color.
     /// </summary>
-    private record Theme(Color Tint, PixelBlock Torch, PixelBlock[] Minerals, PixelBlock Crystal);
+    private record Theme(string Name, Color Tint, PixelBlock Torch, PixelBlock[] Minerals, PixelBlock Crystal);
 
     /// <summary>
-    /// One theme is picked per world. Minerals are picked from the list at random, so a color listed twice
+    /// One theme is picked per cavern, a different one for each cavern while there are themes left.
+    /// Minerals are picked from the list at random, so a color listed twice
     /// is the main one and its neighbours on the color wheel are accents.
     /// </summary>
     private static readonly Theme[] Themes =
     {
-        new(Color.FromArgb(0x6A, 0x8C, 0xD8), PixelBlock.DungeonTorchBlue, // Deep blue
+        new("Deep blue", Color.FromArgb(0x6A, 0x8C, 0xD8), PixelBlock.DungeonTorchBlue,
             new[] { PixelBlock.MineralsBlue, PixelBlock.MineralsBlue, PixelBlock.MineralsCyan, PixelBlock.MineralsPurple }, PixelBlock.MineCrystalBlue),
-        new(Color.FromArgb(0x5C, 0xC4, 0xB0), PixelBlock.DungeonTorchGreen, // Teal
+        new("Teal", Color.FromArgb(0x5C, 0xC4, 0xB0), PixelBlock.DungeonTorchGreen,
             new[] { PixelBlock.MineralsCyan, PixelBlock.MineralsCyan, PixelBlock.MineralsGreen, PixelBlock.MineralsBlue }, PixelBlock.MineCrystalCyan),
-        new(Color.FromArgb(0x9A, 0x72, 0xD0), PixelBlock.DungeonTorchPurple, // Violet
+        new("Violet", Color.FromArgb(0x9A, 0x72, 0xD0), PixelBlock.DungeonTorchPurple,
             new[] { PixelBlock.MineralsPurple, PixelBlock.MineralsPurple, PixelBlock.MineralsMagenta, PixelBlock.MineralsBlue }, PixelBlock.MineCrystalPurple),
-        new(Color.FromArgb(0x8F, 0xC8, 0x6A), PixelBlock.DungeonTorchGreen, // Moss green
+        new("Moss green", Color.FromArgb(0x8F, 0xC8, 0x6A), PixelBlock.DungeonTorchGreen,
             new[] { PixelBlock.MineralsGreen, PixelBlock.MineralsGreen, PixelBlock.MineralsYellow, PixelBlock.MineralsCyan }, PixelBlock.MineCrystalGreen),
-        new(Color.FromArgb(0xD0, 0x8A, 0x5A), PixelBlock.DungeonTorchRed, // Ember
+        new("Ember", Color.FromArgb(0xD0, 0x8A, 0x5A), PixelBlock.DungeonTorchRed,
             new[] { PixelBlock.MineralsOrange, PixelBlock.MineralsOrange, PixelBlock.MineralsRed, PixelBlock.MineralsYellow }, PixelBlock.MineCrystalRed),
     };
 
@@ -84,21 +86,49 @@ public class BigCavernStep : IWorldGeneratorStep
 
         // Own random source, so adding caverns does not change what the later steps make for a seed.
         var rnd = new Random(unchecked(context.Seed * 31 + 0x4B1C));
-        var zone = context.GetZone(ZoneName, ZoneHue);
-        var theme = Themes[rnd.Next(Themes.Length)];
-        ConfigureZone(rnd, theme, zone.Settings);
-
         var count = rnd.Next(minCount, maxCount + 1);
+        var themes = Shuffle(rnd, Themes);
         var placed = new List<Rectangle>();
 
         for (int i = 0; i < count; i++)
         {
             if (TryPickArea(context, rnd, top, bottom, placed, out var area))
             {
+                // Only more caverns than themes repeat a theme; those caverns then share its zone.
+                var theme = themes[placed.Count % themes.Length];
+                var zone = GetThemeZone(context, rnd, theme);
                 placed.Add(area);
                 Carve(context, rnd, area, zone, theme);
             }
         }
+    }
+
+    /// <summary>
+    /// The zone of the theme's caverns, set up the first time the theme is used.
+    /// </summary>
+    private static WorldZone GetThemeZone(WorldContext context, Random rnd, Theme theme)
+    {
+        var name = ZoneName(theme.Name);
+        var isNew = !context.Data.Zones.ContainsKey(name);
+        var zone = context.GetZone(name, (int)theme.Tint.GetHue());
+        if (isNew)
+        {
+            ConfigureZone(rnd, theme, zone.Settings);
+        }
+
+        return zone;
+    }
+
+    private static T[] Shuffle<T>(Random rnd, T[] items)
+    {
+        var result = (T[])items.Clone();
+        for (int i = result.Length - 1; i > 0; i--)
+        {
+            var j = rnd.Next(i + 1);
+            (result[i], result[j]) = (result[j], result[i]);
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -514,11 +544,15 @@ public class BigCavernStep : IWorldGeneratorStep
 
         settings.Lighting = ZoneLightingState.On;
         settings.LightColor = Darken(tint, 0.55);
-        settings.LightFeatherTop = 128;
-        settings.LightFeatherRight = 128;
-        settings.LightFeatherBottom = 128;
-        settings.LightFeatherLeft = 128;
+        settings.LightFeatherTop = 150;
+        settings.LightFeatherRight = 150;
+        settings.LightFeatherBottom = 150;
+        settings.LightFeatherLeft = 150;
         settings.LightSmoothing = 125;
+        settings.LightMarginBottom = 150;
+        settings.LightMarginTop = 150;
+        settings.LightMarginRight = 150;
+        settings.LightMarginLeft = 150;
 
         settings.PlayerLight = ZonePlayerLightState.On;
         settings.PlayerLightRadius = 384;
@@ -527,10 +561,10 @@ public class BigCavernStep : IWorldGeneratorStep
 
         settings.Fog = ZoneFogState.On;
         settings.FogColor = tint;
-        settings.FogOpacity = 35;
+        settings.FogOpacity = 80;
         settings.FogDensity = 40;
-        settings.FogSpeed = 5;
-        settings.FogDirection = rnd.Next(2) == 0 ? 0 : 180;
+        settings.FogSpeed = 25;
+        settings.FogDirection = rnd.Next(2) == 0 ? 90 : 270;
         settings.FogFeatherTop = 128;
         settings.FogFeatherRight = 128;
         settings.FogFeatherBottom = 128;
